@@ -1,0 +1,19 @@
+# Configuración local Supabase CLI (ajustar en producción según plan)
+
+[functions.analyze-advance]
+verify_jwt = false
+
+# GEMINI_API_KEY → definir en supabase/.env (local) o Dashboard → Edge Functions → Secrets
+[functions.analyze-advance.env]
+GEMINI_TIMEOUT_MS = "60000"
+GEMINI_MAX_RETRIES = "3"
+PIPELINE_MAX_MS = "540000"
+
+[functions.extract-template-structure]
+verify_jwt = false
+
+[functions.validate-references]
+verify_jwt = false
+
+[functions.detect-plagiarism]
+verify_jwt = false
