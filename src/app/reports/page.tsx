@@ -4,10 +4,41 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { FileText, Download, Mail } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
 export default function ReportsPage() {
   const { t } = useTranslation()
   const { data: advances } = useAdvances()
+  const { user } = useAuth()
+  const [sending, setSending] = useState(false)
+
+  const sendTestEmail = async () => {
+    if (!user?.email) return
+    setSending(true)
+    try {
+      const { error } = await supabase.functions.invoke('send-notification', {
+        body: {
+          type: 'status_changed',
+          to: user.email,
+          data: {
+            user_name: user.email.split('@')[0],
+            title: 'Prueba de Integración Resend',
+            new_status: 'Exitoso (Prueba)',
+            advance_id: 'test'
+          }
+        }
+      })
+      if (error) throw error
+      toast.success('¡Correo de prueba enviado a ' + user.email + ' con éxito!')
+    } catch (err) {
+      console.error(err)
+      toast.error('Error al enviar el correo. Abre la consola para ver detalles.')
+    } finally {
+      setSending(false)
+    }
+  }
 
   const { data: evaluations } = useQuery({
     queryKey: ['report-evaluations'],
@@ -61,14 +92,18 @@ export default function ReportsPage() {
             {t('reports.export_csv_button')}
           </Button>
         </div>
-        <div className="rounded-xl border p-6 space-y-3 opacity-80">
+        <div className="rounded-xl border p-6 space-y-3">
           <h3 className="font-semibold flex items-center gap-2">
             <Mail className="h-4 w-4" />
-            {t('reports.email_title')}
+            Prueba de Correo (Resend)
           </h3>
           <p className="text-sm text-muted-foreground">
-            {t('reports.email_desc')}
+            Envía un correo de prueba a <strong>{user?.email}</strong>.
           </p>
+          <Button onClick={sendTestEmail} disabled={sending || !user?.email} className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Mail className="h-4 w-4" />
+            {sending ? 'Enviando...' : 'Enviar correo de prueba'}
+          </Button>
         </div>
       </div>
 

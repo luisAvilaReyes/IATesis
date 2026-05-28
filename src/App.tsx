@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from './lib/supabase'
 import { useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './components/theme-provider'
+import { Toaster } from 'sonner'
 
 // Layouts
 import Layout from './app/layout'
@@ -66,6 +67,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
     <ThemeProvider defaultTheme="dark" storageKey="revision-ia-theme">
+      <Toaster richColors position="bottom-right" />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />

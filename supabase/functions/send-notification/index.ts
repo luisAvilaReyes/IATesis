@@ -78,33 +78,39 @@ function getTemplate(type: string, data: Record<string, any>): { subject: string
 }
 
 // ── Send Email ─────────────────────────────────────────────────
-async function sendEmailMailgun(to: string, subject: string, html: string): Promise<boolean> {
-  const apiKey = Deno.env.get("MAILGUN_API_KEY");
-  const domain = Deno.env.get("MAILGUN_DOMAIN");
+async function sendEmailResend(to: string, subject: string, html: string): Promise<boolean> {
+  const apiKey = Deno.env.get("RESEND_API_KEY");
 
-  if (!apiKey || !domain) {
-    console.error("Mailgun credentials missing");
+  if (!apiKey) {
+    console.error("Resend API key missing");
     return false;
   }
 
-  const formData = new FormData();
-  formData.append("from", `RevisionIA <noreply@${domain}>`);
-  formData.append("to", to);
-  formData.append("subject", subject);
-  formData.append("html", html);
-
   try {
-    const response = await fetch(`https://api.mailgun.net/v3/${domain}/messages`, {
+    const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Basic ${btoa(`api:${apiKey}`)}`,
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
       },
-      body: formData,
+      body: JSON.stringify({
+        // En Resend (gratis/sin verificar dominio), 'from' debe usar este correo por defecto:
+        from: "RevisionIA <onboarding@resend.dev>",
+        to: to, // Ojo: en la capa gratis, solo puedes enviar correos a la dirección con la que te registraste en Resend.
+        subject: subject,
+        html: html,
+      }),
     });
 
-    return response.ok;
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error("Resend API error:", errorData);
+      return false;
+    }
+
+    return true;
   } catch (error) {
-    console.error("Mailgun error:", error);
+    console.error("Resend fetch error:", error);
     return false;
   }
 }
@@ -132,7 +138,7 @@ serve(async (req) => {
     }
 
     const { subject, html } = getTemplate(type, data);
-    const sent = await sendEmailMailgun(to, subject, html);
+    const sent = await sendEmailResend(to, subject, html);
 
     return new Response(
       JSON.stringify({ success: sent, message: sent ? "Email sent" : "Failed to send" }),

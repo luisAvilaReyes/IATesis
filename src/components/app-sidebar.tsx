@@ -117,17 +117,19 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" className="w-full">
-                  <Avatar className="h-7 w-7 shrink-0">
-                    <AvatarFallback className="bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300 text-xs font-bold">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col leading-tight overflow-hidden min-w-0">
-                    <span className="text-sm font-medium truncate">{user?.email}</span>
-                    <span className="text-xs text-muted-foreground">{t(`roles.${role ?? "estudiante"}`)}</span>
+                <SidebarMenuButton size="lg" className="w-full" asChild>
+                  <div>
+                    <Avatar className="h-7 w-7 shrink-0">
+                      <AvatarFallback className="bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300 text-xs font-bold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col leading-tight overflow-hidden min-w-0 text-left">
+                      <span className="text-sm font-medium truncate">{user?.email}</span>
+                      <span className="text-xs text-muted-foreground">{t(`roles.${role ?? "estudiante"}`)}</span>
+                    </div>
+                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
                   </div>
-                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" className="w-[--radix-popper-anchor-width]">

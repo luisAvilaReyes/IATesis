@@ -96,7 +96,7 @@ async function extractTextFromBuffer(buffer: ArrayBuffer, fileType: string): Pro
       : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
   const response = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -132,23 +132,28 @@ function chunkText(text: string, chunkSize = 1500, overlap = 150): string[] {
   return chunks;
 }
 
-async function getEmbedding(text: string): Promise<number[]> {
+async function getEmbeddingsBatch(chunks: string[]): Promise<number[][]> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
+  const requests = chunks.map(text => ({
+    model: "models/gemini-embedding-2",
+    content: { parts: [{ text: text.slice(0, 2000) }] },
+  }));
+  
   const response = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "models/text-embedding-004",
-        content: { parts: [{ text: text.slice(0, 2000) }] },
-      }),
+      body: JSON.stringify({ requests }),
     },
-    30_000
+    60_000
   );
-  if (!response.ok) throw new Error(`Embedding error ${response.status}`);
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Batch Embedding error ${response.status}: ${errText.slice(0, 200)}`);
+  }
   const result = await response.json();
-  return result.embedding?.values ?? [];
+  return result.embeddings?.map((e: any) => e.values) ?? [];
 }
 
 async function analyzeWithGemini(text: string, templateStructure: unknown, chapterType: string) {
@@ -173,7 +178,7 @@ Responde SOLO JSON válido:
 }`;
 
   const response = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -238,17 +243,23 @@ async function runPipeline(
 
   await supabase.from("document_chunks").delete().eq("advance_id", advanceId);
 
-  const chunks = chunkText(extractedText);
-  const maxChunks = 40;
-  for (let i = 0; i < Math.min(chunks.length, maxChunks); i++) {
-    const embedding = await withRetry(() => getEmbedding(chunks[i]), `embed-${i}`, 2);
-    await supabase.from("document_chunks").insert({
+  const chunks = chunkText(extractedText).slice(0, 40);
+  
+  if (chunks.length > 0) {
+    const embeddings = await withRetry(() => getEmbeddingsBatch(chunks), "batchEmbed", 2);
+    
+    const inserts = chunks.map((chunk, i) => ({
       advance_id: advanceId,
       chunk_index: i,
-      content: chunks[i],
-      embedding: embedding.length > 0 ? embedding : null,
+      content: chunk,
+      embedding: embeddings[i]?.length > 0 ? embeddings[i] : null,
       program: advance.thesis_templates?.program ?? null,
-    });
+    }));
+    
+    // Insert en la BD en bloques de 20 para no saturar Supabase
+    for (let i = 0; i < inserts.length; i += 20) {
+      await supabase.from("document_chunks").insert(inserts.slice(i, i + 20));
+    }
   }
 
   const templateStructure = advance.thesis_templates?.extracted_structure ?? null;
@@ -276,7 +287,7 @@ async function runPipeline(
       compliance_pct: analysis.compliance_pct,
       ai_grade: aiGrade,
       executive_summary: analysis.executive_summary,
-      model_used: "gemini-2.0-flash",
+      model_used: "gemini-2.5-flash",
     })
     .select()
     .single();

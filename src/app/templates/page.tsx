@@ -270,33 +270,33 @@ export default function TemplatesPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              templates?.map(t => (
-                <TableRow key={t.id} className="group">
-                  <TableCell className="font-medium">{t.name}</TableCell>
+              templates?.map(tpl => (
+                <TableRow key={tpl.id} className="group">
+                  <TableCell className="font-medium">{tpl.name}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className="font-normal">{t.program}</Badge>
+                    <Badge variant="secondary" className="font-normal">{tpl.program}</Badge>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge variant="outline">v{t.version}</Badge>
+                    <Badge variant="outline">v{tpl.version}</Badge>
                   </TableCell>
-                  <TableCell className="text-center font-mono">{t.max_grade}</TableCell>
+                  <TableCell className="text-center font-mono">{tpl.max_grade}</TableCell>
                   <TableCell>
-                    {t.storage_path ? (
+                    {tpl.storage_path ? (
                       <span className="flex items-center gap-1.5 text-sm text-violet-600 dark:text-violet-400">
                         <FileText className="h-3.5 w-3.5" />
-                        {t.storage_path.split('/').pop()}
+                        {tpl.storage_path.split('/').pop()}
                       </span>
                     ) : (
                       <span className="text-muted-foreground text-sm">—</span>
                     )}
                   </TableCell>
                   <TableCell>
-                    {t.extracted_structure ? (
+                    {tpl.extracted_structure ? (
                       <Badge className="bg-emerald-100 text-emerald-700 text-xs gap-1">
                         <Sparkles className="h-3 w-3" />
                         {t('templates.structure_extracted')}
                       </Badge>
-                    ) : t.storage_path ? (
+                    ) : tpl.storage_path ? (
                       <Badge variant="outline" className="text-xs">{t('templates.structure_processing')}</Badge>
                     ) : (
                       <span className="text-muted-foreground text-sm">—</span>
@@ -305,15 +305,15 @@ export default function TemplatesPage() {
                   <TableCell className="text-right text-sm text-muted-foreground">
                     <span className="flex items-center justify-end gap-1">
                       <CalendarDays className="h-3.5 w-3.5" />
-                      {new Date(t.created_at).toLocaleDateString('es-PE')}
+                      {new Date(tpl.created_at).toLocaleDateString('es-PE')}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {t.storage_path && (
+                      {tpl.storage_path && (
                         <Button
                           variant="ghost" size="icon" className="h-8 w-8"
-                          onClick={() => handleView(t.storage_path!)}
+                          onClick={() => handleView(tpl.storage_path!)}
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -321,7 +321,7 @@ export default function TemplatesPage() {
                       <Button
                         variant="ghost" size="icon"
                         className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                        onClick={() => setConfirmDelete(t.id)}
+                        onClick={() => setConfirmDelete(tpl.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
