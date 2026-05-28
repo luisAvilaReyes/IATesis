@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Document, Page, pdfjs } from 'react-pdf'
 import { Button } from '@/components/ui/button'
 import { FileText, Loader2, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react'
@@ -21,6 +22,7 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
   const [page, setPage] = useState(1)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const { t } = useTranslation()
 
   const onLoadSuccess = useCallback(({ numPages: n }: { numPages: number }) => {
     setNumPages(n)
@@ -31,15 +33,15 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
 
   const onLoadError = useCallback((error: Error) => {
     console.error('PDF load error:', error)
-    setLoadError('No se pudo cargar el PDF. Por favor intenta descargar.')
+    setLoadError(t('document_viewer.error_loading'))
     setIsLoading(false)
-  }, [])
+  }, [t])
 
   if (!signedUrl) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-muted-foreground gap-3 p-6">
         <FileText className="h-12 w-12 opacity-20" />
-        <p className="text-sm">Cargando documento...</p>
+        <p className="text-sm">{t('document_viewer.loading')}</p>
       </div>
     )
   }
@@ -52,7 +54,7 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
           <Button variant="outline" size="sm" asChild>
             <a href={signedUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-3.5 w-3.5 mr-1" />
-              Abrir DOCX
+              {t('document_viewer.open_docx')}
             </a>
           </Button>
         </div>
@@ -62,7 +64,7 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
           title={title}
         />
         <p className="text-xs text-center text-muted-foreground py-2 px-4 border-t">
-          Los DOCX se abren con el visor del navegador o descarga externa.
+          {t('document_viewer.docx_hint')}
         </p>
       </div>
     )
@@ -106,7 +108,7 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
           <div className="text-center text-red-300 text-sm max-w-xs">
             <p>{loadError}</p>
             <Button variant="outline" size="sm" className="mt-3" asChild>
-              <a href={signedUrl} target="_blank" rel="noopener noreferrer">Abrir en nueva pestaña</a>
+              <a href={signedUrl} target="_blank" rel="noopener noreferrer">{t('document_viewer.open_new_tab')}</a>
             </Button>
           </div>
         ) : (
@@ -117,7 +119,7 @@ export function DocumentViewer({ signedUrl, fileType, title = 'Documento' }: Doc
             loading={
               <div className="flex items-center gap-2 text-white/70 py-20">
                 <Loader2 className="h-6 w-6 animate-spin" />
-                <span className="text-sm">Cargando PDF...</span>
+                <span className="text-sm">{t('document_viewer.loading_pdf')}</span>
               </div>
             }
           >

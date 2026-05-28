@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -12,6 +13,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +59,7 @@ export default function Login() {
               Revision IA
             </h1>
             <p className="text-slate-300">
-              Accede para gestionar tus revisiones
+              {t('login.subtitle')}
             </p>
           </div>
 
@@ -71,14 +73,14 @@ export default function Login() {
             
             <div className="space-y-3">
               <Label htmlFor="email" className="text-sm font-medium text-slate-200">
-                Correo Electrónico
+                {t('login.email')}
               </Label>
               <div className="relative group">
                 <Mail className="absolute left-4 top-4 h-5 w-5 text-slate-400 group-focus-within:text-violet-300 transition-colors" />
                 <Input 
                   id="email" 
                   type="email" 
-                  placeholder="estudiante@universidad.edu"
+                  placeholder={t('login.email_placeholder')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -90,10 +92,10 @@ export default function Login() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-sm font-medium text-slate-200">
-                  Contraseña
+                  {t('login.password')}
                 </Label>
                 <a href="#" className="text-sm font-medium text-violet-300 hover:text-violet-200 transition-colors">
-                  ¿Olvidaste tu contraseña?
+                  {t('login.forgot_password')}
                 </a>
               </div>
               <div className="relative group">
@@ -101,7 +103,7 @@ export default function Login() {
                 <Input 
                   id="password" 
                   type="password"
-                  placeholder="••••••••"
+                  placeholder={t('login.password_placeholder')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -118,11 +120,11 @@ export default function Login() {
               {loading ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  Conectando...
+                  {t('login.signing_in')}
                 </>
               ) : (
                 <>
-                  Entrar a la plataforma
+                  {t('login.sign_in')}
                   <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </>
               )}

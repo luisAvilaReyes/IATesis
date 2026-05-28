@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { supabase } from './lib/supabase'
 import { useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './components/theme-provider'
@@ -22,17 +23,20 @@ import PlagiarismPage from './app/plagiarism/page'
 import ReportsPage from './app/reports/page'
 import StatsPage from './app/stats/page'
 import AdminPage from './app/admin/page'
+import ProfilePage from './app/profile/page'
+import OrcidCallbackPage from './app/auth/orcid-callback'
 
 // Private Route Wrapper
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, isLoading } = useAuth()
+  const { t } = useTranslation()
 
   if (isLoading) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
-          <p className="text-sm text-muted-foreground">Cargando...</p>
+          <p className="text-sm text-muted-foreground">{t('app.loading')}</p>
         </div>
       </div>
     )
@@ -65,6 +69,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/auth/orcid-callback" element={<PrivateRoute><OrcidCallbackPage /></PrivateRoute>} />
 
           {/* Protected Routes */}
           <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
@@ -80,6 +85,7 @@ export default function App() {
             <Route path="plagiarism" element={<PlagiarismPage />} />
             <Route path="stats" element={<StatsPage />} />
             <Route path="admin" element={<AdminPage />} />
+            <Route path="profile" element={<ProfilePage />} />
           </Route>
         </Routes>
       </BrowserRouter>

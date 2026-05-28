@@ -23,12 +23,60 @@ function isRateLimited(ip: string, maxPerMinute = 100): boolean {
   return false;
 }
 
+async function exchangeCode(code: string, state: string, redirectUri: string) {
+  const clientId = Deno.env.get("ORCID_CLIENT_ID");
+  const clientSecret = Deno.env.get("ORCID_CLIENT_SECRET");
+
+  if (!clientId || !clientSecret) {
+    throw new Error("ORCID credentials not configured");
+  }
+
+  // Exchange code for access token
+  const tokenResponse = await fetch("https://orcid.org/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+    }).toString(),
+  });
+
+  if (!tokenResponse.ok) {
+    const errorBody = await tokenResponse.text();
+    throw new Error(`ORCID token error: ${tokenResponse.statusText} — ${errorBody}`);
+  }
+
+  const { access_token, orcid } = await tokenResponse.json();
+
+  // Save to database
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      orcid_id: orcid,
+      orcid_access_token: access_token,
+    })
+    .eq("id", state); // state should be user_id
+
+  if (error) throw error;
+
+  return { orcid, access_token };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
-  // Rate limiting
   const ip = req.headers.get("x-forwarded-for") || "unknown";
   if (isRateLimited(ip)) {
     return new Response(JSON.stringify({ error: "Rate limited" }), {
@@ -38,6 +86,22 @@ serve(async (req) => {
   }
 
   try {
+    // ── POST: invoked from frontend callback page ──
+    if (req.method === "POST") {
+      const { code, state, redirect_uri } = await req.json();
+
+      if (!code || !state) {
+        throw new Error("Missing code or state");
+      }
+
+      const result = await exchangeCode(code, state, redirect_uri);
+
+      return new Response(JSON.stringify({ success: true, ...result }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── GET: direct callback from ORCID redirect ──
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
@@ -46,53 +110,13 @@ serve(async (req) => {
       throw new Error("Missing code or state");
     }
 
-    const clientId = Deno.env.get("ORCID_CLIENT_ID");
-    const clientSecret = Deno.env.get("ORCID_CLIENT_SECRET");
-
-    if (!clientId || !clientSecret) {
-      throw new Error("ORCID credentials not configured");
-    }
-
-    // Exchange code for access token
-    const tokenResponse = await fetch("https://orcid.org/oauth/token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: `${new URL(req.url).origin}/api/orcid-callback`,
-      }).toString(),
-    });
-
-    if (!tokenResponse.ok) {
-      throw new Error(`ORCID token error: ${tokenResponse.statusText}`);
-    }
-
-    const { access_token, orcid } = await tokenResponse.json();
-
-    // Save to database
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        orcid_id: orcid,
-        orcid_access_token: access_token,
-      })
-      .eq("id", state); // state should be user_id
-
-    if (error) throw error;
+    const redirectUri = `${url.protocol}//${url.host}/auth/orcid-callback`;
+    const result = await exchangeCode(code, state, redirectUri);
 
     // Redirect back to app
-    const redirectUrl = new URL("https://revision-ia.vercel.app"); // TODO: Change to your domain
-    redirectUrl.searchParams.set("orcid", orcid);
+    const appUrl = Deno.env.get("APP_URL") || "https://revision-ia.vercel.app";
+    const redirectUrl = new URL(appUrl);
+    redirectUrl.searchParams.set("orcid", result.orcid);
     redirectUrl.searchParams.set("success", "true");
 
     return new Response(null, {

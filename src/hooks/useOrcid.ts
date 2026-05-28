@@ -5,7 +5,7 @@ export function useOrcidAuth() {
   const getOrcidAuthUrl = useCallback(() => {
     const clientId = import.meta.env.VITE_ORCID_CLIENT_ID
     const redirectUri = `${window.location.origin}/api/orcid-callback`
-    const scope = ['/authenticate', '/read-limited', '/activities/read-limited']
+    const scope = ['/authenticate']
 
     return `https://orcid.org/oauth/authorize?` +
       `client_id=${clientId}` +

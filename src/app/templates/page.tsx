@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useTemplates, useCreateTemplate, useDeleteTemplate } from '@/hooks/useTemplates'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ function FileDropzone({
 }: { file: File | null; onFile: (f: File | null) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
+  const { t } = useTranslation()
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
@@ -65,15 +67,15 @@ function FileDropzone({
             className="text-red-500 hover:text-red-600 text-xs"
             onClick={e => { e.stopPropagation(); onFile(null) }}
           >
-            Quitar archivo
+            {t('templates.cancel')}
           </Button>
         </>
       ) : (
         <>
           <Upload className="h-8 w-8 text-muted-foreground/60" />
           <div className="text-center">
-            <p className="text-sm font-medium text-foreground">Arrastra o haz clic para subir</p>
-            <p className="text-xs text-muted-foreground mt-0.5">PDF o DOCX • Máx. 50 MB</p>
+            <p className="text-sm font-medium text-foreground">{t('templates.dropzone_text')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('templates.dropzone_hint')}</p>
           </div>
         </>
       )}
@@ -89,7 +91,7 @@ function CreateTemplateDialog() {
   const [maxGrade, setMaxGrade] = useState('20')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
-
+  const { t } = useTranslation()
   const { mutateAsync, isPending } = useCreateTemplate()
 
   const reset = () => {
@@ -100,7 +102,7 @@ function CreateTemplateDialog() {
     e.preventDefault()
     setError(null)
     if (!name.trim() || !program.trim()) {
-      setError('El nombre y el programa son obligatorios.')
+      setError(t('templates.error_required'))
       return
     }
     try {
@@ -111,7 +113,7 @@ function CreateTemplateDialog() {
       reset()
       setOpen(false)
     } catch (err: any) {
-      setError(err.message ?? 'Error al crear la plantilla.')
+      setError(err.message ?? t('templates.delete_error'))
     }
   }
 
@@ -120,14 +122,14 @@ function CreateTemplateDialog() {
       <DialogTrigger asChild>
         <Button className="bg-violet-600 hover:bg-violet-700 text-white gap-2">
           <Plus className="h-4 w-4" />
-          Nueva Plantilla
+          {t('templates.new_button')}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nueva Plantilla de Tesis</DialogTitle>
+          <DialogTitle>{t('templates.dialog_title')}</DialogTitle>
           <DialogDescription>
-            Sube el documento base (Word/PDF) con la estructura y rúbrica que usarán los estudiantes.
+            {t('templates.dialog_description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-5 py-2">
@@ -139,27 +141,27 @@ function CreateTemplateDialog() {
           )}
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1.5">
-              <Label htmlFor="tpl-name">Nombre de la Plantilla</Label>
+              <Label htmlFor="tpl-name">{t('templates.name_label')}</Label>
               <Input
                 id="tpl-name"
-                placeholder="Ej: Tesis de Ingeniería 2025"
+                placeholder={t('templates.name_placeholder')}
                 value={name}
                 onChange={e => setName(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="tpl-program">Programa Académico</Label>
+              <Label htmlFor="tpl-program">{t('templates.program_label')}</Label>
               <Input
                 id="tpl-program"
-                placeholder="Ej: Ingeniería de Sistemas"
+                placeholder={t('templates.program_placeholder')}
                 value={program}
                 onChange={e => setProgram(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="tpl-grade">Nota Máxima</Label>
+              <Label htmlFor="tpl-grade">{t('templates.max_grade_label')}</Label>
               <Input
                 id="tpl-grade"
                 type="number"
@@ -170,12 +172,12 @@ function CreateTemplateDialog() {
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Documento Plantilla</Label>
+            <Label>{t('templates.document_label')}</Label>
             <FileDropzone file={file} onFile={setFile} />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancelar
+              {t('templates.cancel')}
             </Button>
             <Button
               type="submit"
@@ -183,8 +185,8 @@ function CreateTemplateDialog() {
               className="bg-violet-600 hover:bg-violet-700 text-white"
             >
               {isPending ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>
-              ) : 'Guardar Plantilla'}
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('templates.saving')}</>
+              ) : t('templates.save')}
             </Button>
           </DialogFooter>
         </form>
@@ -195,6 +197,7 @@ function CreateTemplateDialog() {
 
 // ── Main Page ──────────────────────────────────────────────────────
 export default function TemplatesPage() {
+  const { t } = useTranslation()
   const { data: templates, isLoading, isError } = useTemplates()
   const { mutate: deleteTemplate, isPending: deleting } = useDeleteTemplate()
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
@@ -218,11 +221,11 @@ export default function TemplatesPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <BookOpen className="h-5 w-5 text-violet-500" />
-            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Módulo 02</span>
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('app.module_02')}</span>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Plantillas de Tesis</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('templates.title')}</h1>
           <p className="text-muted-foreground mt-1">
-            Gestiona los documentos base, rúbricas y estructuras esperadas por programa académico.
+            {t('templates.description')}
           </p>
         </div>
         <CreateTemplateDialog />
@@ -233,13 +236,13 @@ export default function TemplatesPage() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[35%]">Nombre</TableHead>
-              <TableHead>Programa</TableHead>
-              <TableHead className="text-center">Versión</TableHead>
-              <TableHead className="text-center">Nota Máx.</TableHead>
-              <TableHead>Documento</TableHead>
-              <TableHead>Estructura IA</TableHead>
-              <TableHead className="text-right">Creado</TableHead>
+              <TableHead className="w-[35%]">{t('templates.col_name')}</TableHead>
+              <TableHead>{t('templates.col_program')}</TableHead>
+              <TableHead className="text-center">{t('templates.col_version')}</TableHead>
+              <TableHead className="text-center">{t('templates.col_max_grade')}</TableHead>
+              <TableHead>{t('templates.col_document')}</TableHead>
+              <TableHead>{t('templates.col_structure')}</TableHead>
+              <TableHead className="text-right">{t('templates.col_created')}</TableHead>
               <TableHead className="w-[100px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -253,7 +256,7 @@ export default function TemplatesPage() {
             ) : isError ? (
               <TableRow>
                 <TableCell colSpan={8} className="h-40 text-center text-red-500">
-                  Error al cargar las plantillas.
+                  {t('templates.delete_error')}
                 </TableCell>
               </TableRow>
             ) : templates?.length === 0 ? (
@@ -261,8 +264,8 @@ export default function TemplatesPage() {
                 <TableCell colSpan={8}>
                   <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-3">
                     <BookOpen className="h-10 w-10 opacity-20" />
-                    <p className="text-sm">No hay plantillas creadas todavía.</p>
-                    <p className="text-xs opacity-60">Usa el botón "Nueva Plantilla" para empezar.</p>
+                    <p className="text-sm">{t('templates.empty_title')}</p>
+                    <p className="text-xs opacity-60">{t('templates.empty_hint')}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -291,10 +294,10 @@ export default function TemplatesPage() {
                     {t.extracted_structure ? (
                       <Badge className="bg-emerald-100 text-emerald-700 text-xs gap-1">
                         <Sparkles className="h-3 w-3" />
-                        Extraída
+                        {t('templates.structure_extracted')}
                       </Badge>
                     ) : t.storage_path ? (
-                      <Badge variant="outline" className="text-xs">Procesando...</Badge>
+                      <Badge variant="outline" className="text-xs">{t('templates.structure_processing')}</Badge>
                     ) : (
                       <span className="text-muted-foreground text-sm">—</span>
                     )}
@@ -337,20 +340,20 @@ export default function TemplatesPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-500">
               <AlertTriangle className="h-5 w-5" />
-              Eliminar Plantilla
+              {t('templates.delete_title')}
             </DialogTitle>
             <DialogDescription>
-              Esta acción es irreversible. ¿Deseas eliminar esta plantilla y su archivo asociado?
+              {t('templates.delete_description')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setConfirmDelete(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setConfirmDelete(null)}>{t('templates.delete_cancel')}</Button>
             <Button
               variant="destructive"
               onClick={handleDelete}
               disabled={deleting}
             >
-              {deleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Eliminando...</> : 'Sí, eliminar'}
+              {deleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('templates.saving')}</> : t('templates.delete_confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

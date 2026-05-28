@@ -18,8 +18,11 @@ export function useOrcidConnect() {
         throw new Error('ORCID client ID not configured')
       }
 
-      const redirectUri = `${window.location.origin}/auth/orcid-callback`
-      const scope = '/authenticate /read-limited /activities/read-limited'
+      const redirectUri =
+        import.meta.env.VITE_ORCID_REDIRECT_URI ??
+        `${window.location.origin}/auth/orcid-callback`
+
+      const scope = '/authenticate'
 
       const authUrl = new URL('https://orcid.org/oauth/authorize')
       authUrl.searchParams.set('client_id', clientId)
@@ -28,7 +31,6 @@ export function useOrcidConnect() {
       authUrl.searchParams.set('redirect_uri', redirectUri)
       authUrl.searchParams.set('state', user.id)
 
-      // Store state in sessionStorage for validation on callback
       sessionStorage.setItem('orcid_auth_state', user.id)
 
       window.location.href = authUrl.toString()

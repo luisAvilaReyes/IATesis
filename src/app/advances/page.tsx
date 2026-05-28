@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAdvances, type AdvanceStatus } from '@/hooks/useAdvances'
 import { useAuth } from '@/hooks/useAuth'
 import { Badge } from '@/components/ui/badge'
@@ -14,25 +15,26 @@ import {
 } from 'lucide-react'
 
 // ── Status helpers ─────────────────────────────────────────────────
-const statusConfig: Record<AdvanceStatus, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive'; className: string }> = {
-  pendiente:      { label: 'Pendiente',      variant: 'outline',     className: 'border-slate-400 text-slate-500' },
-  procesando_ia:  { label: 'Procesando IA',  variant: 'secondary',   className: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' },
-  en_revision:    { label: 'En Revisión',    variant: 'secondary',   className: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' },
-  observado:      { label: 'Observado',      variant: 'secondary',   className: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300' },
-  aprobado:       { label: 'Aprobado',       variant: 'secondary',   className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
-  rechazado:      { label: 'Rechazado',      variant: 'destructive', className: '' },
-  error_ia:       { label: 'Error IA',       variant: 'destructive', className: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' },
+const statusConfig: Record<AdvanceStatus, { labelKey: string; variant: 'default' | 'secondary' | 'outline' | 'destructive'; className: string }> = {
+  pendiente:      { labelKey: 'advances.status_pendiente',      variant: 'outline',     className: 'border-slate-400 text-slate-500' },
+  procesando_ia:  { labelKey: 'advances.status_procesando_ia',  variant: 'secondary',   className: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' },
+  en_revision:    { labelKey: 'advances.status_en_revision',    variant: 'secondary',   className: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' },
+  observado:      { labelKey: 'advances.status_observado',      variant: 'secondary',   className: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300' },
+  aprobado:       { labelKey: 'advances.status_aprobado',       variant: 'secondary',   className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
+  rechazado:      { labelKey: 'advances.status_rechazado',      variant: 'destructive', className: '' },
+  error_ia:       { labelKey: 'advances.status_error_ia',       variant: 'destructive', className: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' },
 }
 
 const chapterLabels: Record<string, string> = {
-  cap1: 'Capítulo I', cap2: 'Capítulo II',
-  cap3: 'Capítulo III', completo: 'Tesis Completa',
+  cap1: 'advances.cap1', cap2: 'advances.cap2',
+  cap3: 'advances.cap3', completo: 'advances.completo',
 }
 
 // ── Page ──────────────────────────────────────────────────────────
 export default function AdvancesPage() {
   const { data: advances, isLoading, isError } = useAdvances()
   const { role } = useAuth()
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<AdvanceStatus | 'all'>('all')
 
@@ -54,22 +56,20 @@ export default function AdvancesPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <FolderUp className="h-5 w-5 text-violet-500" />
-            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Módulo 04</span>
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('app.module_04')}</span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight">
-            {isStudent ? 'Mis Avances' : 'Gestión de Avances'}
+            {isStudent ? t('advances.title_student') : t('advances.title_staff')}
           </h1>
           <p className="text-muted-foreground mt-1">
-            {isStudent
-              ? 'Sube y gestiona las versiones de tu tesis.'
-              : 'Revisa todos los avances enviados por los estudiantes.'}
+            {isStudent ? t('advances.desc_student') : t('advances.desc_staff')}
           </p>
         </div>
         {isStudent && (
           <Button asChild className="bg-violet-600 hover:bg-violet-700 text-white gap-2">
             <Link to="/advances/upload">
               <Plus className="h-4 w-4" />
-              Subir Avance
+              {t('advances.upload_button')}
             </Link>
           </Button>
         )}
@@ -80,7 +80,7 @@ export default function AdvancesPage() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder={isStudent ? 'Buscar por título...' : 'Buscar por título o estudiante...'}
+            placeholder={isStudent ? t('advances.search_placeholder_student') : t('advances.search_placeholder_staff')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="pl-9"
@@ -91,12 +91,12 @@ export default function AdvancesPage() {
           onChange={e => setStatusFilter(e.target.value as AdvanceStatus | 'all')}
           className="h-9 rounded-lg border border-input bg-background dark:bg-slate-950 dark:border-slate-700 px-3 text-sm text-foreground dark:text-slate-100 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
-          <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">Todos los estados</option>
-          {(Object.keys(statusConfig) as AdvanceStatus[]).map(s => (
-            <option key={s} value={s} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-              {statusConfig[s].label}
-            </option>
-          ))}
+          <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">{t('advances.filter_all')}</option>
+            {(Object.keys(statusConfig) as AdvanceStatus[]).map(s => (
+              <option key={s} value={s} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                {t(statusConfig[s].labelKey)}
+              </option>
+            ))}
         </select>
       </div>
 
@@ -105,13 +105,13 @@ export default function AdvancesPage() {
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-[30%]">Título</TableHead>
-              {!isStudent && <TableHead>Estudiante</TableHead>}
-              <TableHead>Capítulo</TableHead>
-              <TableHead className="text-center">Versión</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Fecha</TableHead>
+              <TableHead className="w-[30%]">{t('advances.col_title')}</TableHead>
+              {!isStudent && <TableHead>{t('advances.col_student')}</TableHead>}
+              <TableHead>{t('advances.col_chapter')}</TableHead>
+              <TableHead className="text-center">{t('advances.col_version')}</TableHead>
+              <TableHead>{t('advances.col_type')}</TableHead>
+              <TableHead>{t('advances.col_status')}</TableHead>
+              <TableHead className="text-right">{t('advances.col_date')}</TableHead>
               <TableHead className="w-[80px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -125,7 +125,7 @@ export default function AdvancesPage() {
             ) : isError ? (
               <TableRow>
                 <TableCell colSpan={isStudent ? 7 : 8} className="h-40 text-center text-red-500">
-                  Error al cargar los avances.
+                  {t('advances.error_loading')}
                 </TableCell>
               </TableRow>
             ) : filtered?.length === 0 ? (
@@ -134,11 +134,11 @@ export default function AdvancesPage() {
                   <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-3">
                     <FolderUp className="h-10 w-10 opacity-20" />
                     <p className="text-sm">
-                      {search ? 'Sin resultados para tu búsqueda.' : 'No hay avances registrados todavía.'}
+                      {search ? t('advances.empty_search') : t('advances.empty_no_advances')}
                     </p>
                     {isStudent && !search && (
                       <Button asChild variant="outline" size="sm">
-                        <Link to="/advances/upload">Subir mi primer avance</Link>
+                        <Link to="/advances/upload">{t('advances.upload_first')}</Link>
                       </Button>
                     )}
                   </div>
@@ -162,7 +162,7 @@ export default function AdvancesPage() {
                     )}
                     <TableCell>
                       <Badge variant="outline" className="font-normal text-xs">
-                        {chapterLabels[adv.chapter_type]}
+                        {t(chapterLabels[adv.chapter_type])}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center">
@@ -175,7 +175,7 @@ export default function AdvancesPage() {
                     </TableCell>
                     <TableCell>
                       <Badge className={`text-xs ${st.className}`}>
-                        {st.label}
+                        {t(st.labelKey)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right text-sm text-muted-foreground">

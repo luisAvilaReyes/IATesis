@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAdvance } from '@/hooks/useAdvances'
 import { useAiEvaluation, useAiFindings, getSignedUrl } from '@/hooks/useReview'
 import { useQueryClient } from '@tanstack/react-query'
@@ -21,15 +22,15 @@ import { useRetryAnalysis } from '@/hooks/useAdvances'
 
 // ── Severity config ────────────────────────────────────────────────
 const severityConfig = {
-  critico:    { label: 'Crítico',    color: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400',     icon: XCircle,       bar: 'bg-red-500' },
-  mayor:      { label: 'Mayor',      color: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400', icon: AlertTriangle, bar: 'bg-orange-500' },
-  menor:      { label: 'Menor',      color: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',   icon: Info,          bar: 'bg-amber-500' },
-  sugerencia: { label: 'Sugerencia', color: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',   icon: CheckCircle2,  bar: 'bg-blue-500' },
+  critico:    { labelKey: 'review.severity_critico',    color: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400',     icon: XCircle,       bar: 'bg-red-500' },
+  mayor:      { labelKey: 'review.severity_mayor',      color: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400', icon: AlertTriangle, bar: 'bg-orange-500' },
+  menor:      { labelKey: 'review.severity_menor',      color: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400',   icon: Info,          bar: 'bg-amber-500' },
+  sugerencia: { labelKey: 'review.severity_sugerencia', color: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400',   icon: CheckCircle2,  bar: 'bg-blue-500' },
 } as const
 
 const findingTypeLabel: Record<string, string> = {
-  faltante: 'Faltante', error_estructural: 'Error Estructural',
-  error_contenido: 'Error Contenido', error_forma: 'Error Forma', semantico: 'Semántico',
+  faltante: 'review.finding_faltante', error_estructural: 'review.finding_error_estructural',
+  error_contenido: 'review.finding_error_contenido', error_forma: 'review.finding_error_forma', semantico: 'review.finding_semantico',
 }
 
 // ── Finding Card ───────────────────────────────────────────────────
@@ -37,6 +38,7 @@ function FindingCard({ finding, onAction }: { finding: any; onAction: (id: strin
   const [expanded, setExpanded] = useState(false)
   const [comment, setComment] = useState(finding.human_comment ?? '')
   const [saving, setSaving] = useState(false)
+  const { t } = useTranslation()
   const cfg = severityConfig[finding.severity as keyof typeof severityConfig]
   const Icon = cfg.icon
 
@@ -57,12 +59,12 @@ function FindingCard({ finding, onAction }: { finding: any; onAction: (id: strin
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-1">
-            <Badge className={cn('text-xs', cfg.color)}>{cfg.label}</Badge>
-            <Badge variant="outline" className="text-xs">{findingTypeLabel[finding.type]}</Badge>
+            <Badge className={cn('text-xs', cfg.color)}>{t(cfg.labelKey)}</Badge>
+            <Badge variant="outline" className="text-xs">{t(findingTypeLabel[finding.type])}</Badge>
             <span className="text-xs text-muted-foreground">{finding.section}</span>
             {finding.human_action && (
               <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-300">
-                ✓ {finding.human_action}
+                ✓ {t(`review.human_action_${finding.human_action}`)}
               </Badge>
             )}
           </div>
@@ -75,27 +77,27 @@ function FindingCard({ finding, onAction }: { finding: any; onAction: (id: strin
         <div className="px-4 pb-4 border-t bg-muted/20 space-y-3 pt-3">
           {finding.improvement_example && (
             <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Ejemplo de mejora</p>
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">{t('review.improvement_example')}</p>
               <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">{finding.improvement_example}</p>
             </div>
           )}
           {!finding.human_action && (
             <>
               <Textarea
-                placeholder="Comentario del revisor (opcional)..."
+                placeholder={t('review.comment_placeholder')}
                 value={comment}
                 onChange={e => setComment(e.target.value)}
                 className="text-sm h-20 resize-none"
               />
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" className="flex-1 text-emerald-600 border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950" onClick={() => handleAction('aceptado')} disabled={saving}>
-                  {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : '✓ Aceptar'}
+                  {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : `✓ ${t('review.btn_accept')}`}
                 </Button>
                 <Button size="sm" variant="outline" className="flex-1 text-amber-600 border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950" onClick={() => handleAction('modificado')} disabled={saving}>
-                  ✎ Modificar
+                  ✎ {t('review.btn_modify')}
                 </Button>
                 <Button size="sm" variant="outline" className="flex-1 text-red-500 border-red-300 hover:bg-red-50 dark:hover:bg-red-950" onClick={() => handleAction('rechazado')} disabled={saving}>
-                  ✗ Rechazar
+                  ✗ {t('review.btn_reject')}
                 </Button>
               </div>
             </>
@@ -122,6 +124,7 @@ function ScoreBar({ label, value }: { label: string; value: number | null }) {
 
 function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade: number }) {
   const { role } = useAuth()
+  const { t } = useTranslation()
   const { data: review } = useHumanReview(advanceId)
   const { mutateAsync: save, isPending } = useSaveHumanReview(advanceId)
   const [grade, setGrade] = useState(String(review?.final_grade ?? ''))
@@ -137,7 +140,7 @@ function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade
   if (role === 'estudiante') {
     return (
       <div className="text-center py-12 text-muted-foreground text-sm">
-        La revisión humana la realiza tu asesor o coordinador.
+        {t('review.human_review_by_advisor')}
       </div>
     )
   }
@@ -155,7 +158,7 @@ function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade
   return (
     <div className="space-y-4">
       <div className="rounded-xl border bg-card p-4 space-y-3">
-        <h3 className="text-sm font-semibold">Nota final del revisor</h3>
+        <h3 className="text-sm font-semibold">{t('review.human_grade_label')}</h3>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -169,7 +172,7 @@ function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade
           <span className="text-sm text-muted-foreground">/ {maxGrade}</span>
         </div>
         <Textarea
-          placeholder="Comentario general de la revisión..."
+          placeholder={t('review.human_comment_placeholder')}
           value={comment}
           onChange={e => setComment(e.target.value)}
           className="min-h-28"
@@ -179,12 +182,12 @@ function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade
           onClick={handleSave}
           disabled={isPending}
         >
-          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Guardar revisión y aprobar'}
+          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('review.human_save_button')}
         </Button>
       </div>
       {review && (
         <p className="text-xs text-muted-foreground text-center">
-          Última revisión: {new Date(review.created_at).toLocaleString('es-PE')}
+          {t('review.human_last_review', { date: new Date(review.created_at).toLocaleString('es-PE') })}
         </p>
       )}
     </div>
@@ -194,6 +197,7 @@ function HumanReviewPanel({ advanceId, maxGrade }: { advanceId: string; maxGrade
 // ── Main Review Page ───────────────────────────────────────────────
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>()
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const { data: advance, isLoading: loadingAdv } = useAdvance(id!)
   const retryAnalysis = useRetryAnalysis()
@@ -242,7 +246,7 @@ export default function ReviewPage() {
       {/* Top Bar */}
       <div className="flex items-center gap-3 px-4 py-3 border-b bg-background/80 backdrop-blur shrink-0">
         <Button variant="ghost" size="sm" asChild className="-ml-2">
-          <Link to="/advances"><ArrowLeft className="h-4 w-4 mr-1" />Avances</Link>
+          <Link to="/advances"><ArrowLeft className="h-4 w-4 mr-1" />{t('review.back')}</Link>
         </Button>
         <div className="h-4 w-px bg-border" />
         <div className="flex-1 min-w-0">
@@ -255,13 +259,13 @@ export default function ReviewPage() {
           {role !== 'estudiante' && advance?.extracted_text && (
             <Button variant="outline" size="sm" onClick={validateReferences} disabled={validatingRefs}>
               {validatingRefs ? <Loader2 className="h-3 w-3 animate-spin" /> : <BookMarked className="h-3 w-3 mr-1" />}
-              Validar citas
+              {t('review.validate_citations')}
             </Button>
           )}
         {evaluation && (
           <>
-            {critCount > 0 && <Badge className="bg-red-100 text-red-700 text-xs">{critCount} Críticos</Badge>}
-            {mayorCount > 0 && <Badge className="bg-orange-100 text-orange-700 text-xs">{mayorCount} Mayores</Badge>}
+            {critCount > 0 && <Badge className="bg-red-100 text-red-700 text-xs">{t('review.critical_count', { count: critCount })}</Badge>}
+            {mayorCount > 0 && <Badge className="bg-orange-100 text-orange-700 text-xs">{t('review.major_count', { count: mayorCount })}</Badge>}
             <Badge className="bg-violet-100 text-violet-700 text-xs font-mono">
               {evaluation.ai_grade?.toFixed(1) ?? '—'} / {/* max_grade placeholder */}20
             </Badge>
@@ -277,7 +281,7 @@ export default function ReviewPage() {
           {advance?.status === 'error_ia' && (
             <div className="px-4 py-2 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900 flex items-center justify-between gap-2 shrink-0">
               <p className="text-xs text-red-700 dark:text-red-300 truncate">
-                {advance.last_pipeline_error ?? 'Error en el análisis IA'}
+                {advance.last_pipeline_error ?? t('review.error_ia')}
               </p>
               <Button
                 size="sm"
@@ -286,7 +290,7 @@ export default function ReviewPage() {
                 disabled={retryAnalysis.isPending}
                 onClick={() => retryAnalysis.mutate(id!)}
               >
-                {retryAnalysis.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Reintentar IA'}
+                {retryAnalysis.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : t('review.retry_ia')}
               </Button>
             </div>
           )}
@@ -302,8 +306,8 @@ export default function ReviewPage() {
           {/* Tabs */}
           <div className="flex border-b shrink-0">
             {[
-              { key: 'ia', label: 'Evaluación IA', icon: Sparkles },
-              { key: 'revision', label: 'Mi Revisión', icon: ClipboardCheck },
+              { key: 'ia', label: t('review.tab_ai'), icon: Sparkles },
+              { key: 'revision', label: t('review.tab_my_review'), icon: ClipboardCheck },
             ].map(tab => (
               <button
                 key={tab.key}
@@ -330,19 +334,19 @@ export default function ReviewPage() {
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-semibold flex items-center gap-2">
                         <BarChart3 className="h-4 w-4 text-violet-500" />
-                        Puntuaciones IA
+                        {t('review.ai_scores')}
                       </h3>
                       <span className="text-2xl font-bold text-violet-600 dark:text-violet-400">
                         {evaluation.ai_grade?.toFixed(1) ?? '—'}
                       </span>
                     </div>
-                    <ScoreBar label="Estructura" value={evaluation.structure_score} />
-                    <ScoreBar label="Contenido" value={evaluation.content_score} />
-                    <ScoreBar label="Forma" value={evaluation.form_score} />
-                    <ScoreBar label="Calidad" value={evaluation.quality_score} />
+                    <ScoreBar label={t('review.score_structure')} value={evaluation.structure_score} />
+                    <ScoreBar label={t('review.score_content')} value={evaluation.content_score} />
+                    <ScoreBar label={t('review.score_form')} value={evaluation.form_score} />
+                    <ScoreBar label={t('review.score_quality')} value={evaluation.quality_score} />
                     <div className="pt-1">
                       <div className="flex justify-between text-xs mb-1">
-                        <span className="text-muted-foreground">Cumplimiento de plantilla</span>
+                        <span className="text-muted-foreground">{t('review.score_compliance')}</span>
                         <span className="font-semibold">{evaluation.compliance_pct?.toFixed(0) ?? 0}%</span>
                       </div>
                       <Progress value={evaluation.compliance_pct ?? 0} className="h-2" />
@@ -353,7 +357,7 @@ export default function ReviewPage() {
                   {evaluation.executive_summary && (
                     <div className="rounded-xl border bg-violet-50 dark:bg-violet-950/20 border-violet-200 dark:border-violet-800 p-4">
                       <p className="text-xs font-semibold text-violet-700 dark:text-violet-400 mb-2 flex items-center gap-1">
-                        <Sparkles className="h-3.5 w-3.5" /> Resumen Ejecutivo IA
+                        <Sparkles className="h-3.5 w-3.5" /> {t('review.executive_summary')}
                       </p>
                       <p className="text-sm text-violet-900 dark:text-violet-200 leading-relaxed">
                         {evaluation.executive_summary}
@@ -364,12 +368,12 @@ export default function ReviewPage() {
                   {/* Findings */}
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold text-muted-foreground">
-                      Hallazgos ({findings?.length ?? 0})
+                      {t('review.findings_title', { count: findings?.length ?? 0 })}
                     </h3>
                     {findings?.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground">
                         <CheckCircle2 className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                        <p className="text-sm">Sin hallazgos detectados</p>
+                        <p className="text-sm">{t('review.no_findings')}</p>
                       </div>
                     ) : (
                       findings?.map(f => (
@@ -382,10 +386,10 @@ export default function ReviewPage() {
                 <div className="flex flex-col items-center justify-center h-60 text-muted-foreground gap-3">
                   <Sparkles className="h-10 w-10 opacity-20" />
                   <p className="text-sm text-center">
-                    La evaluación de IA aún no está disponible para este avance.
+                    {t('review.ai_not_available')}
                   </p>
                   <p className="text-xs opacity-60 text-center">
-                    El pipeline se ejecuta automáticamente tras subir el documento.
+                    {t('review.ai_auto_process')}
                   </p>
                 </div>
               )

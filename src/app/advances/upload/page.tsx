@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useUploadAdvance, useAdvance, type Advance, type AdvanceStatus } from '@/hooks/useAdvances'
 import { useTemplates } from '@/hooks/useTemplates'
 import { Button } from '@/components/ui/button'
@@ -17,12 +18,12 @@ import {
 import { validateThesisFile } from '@/lib/validateFile'
 
 // ── Pipeline Steps ─────────────────────────────────────────────────
-const pipelineSteps = [
-  { icon: Upload,        label: 'Subiendo archivo',         desc: 'Enviando a Supabase Storage...' },
-  { icon: FileText,      label: 'Extrayendo texto',          desc: 'Procesando contenido del documento...' },
-  { icon: BookOpen,      label: 'Comparando con plantilla', desc: 'Analizando estructura del capítulo...' },
-  { icon: Sparkles,      label: 'Análisis con IA',          desc: 'Gemini evaluando calidad y forma...' },
-  { icon: CheckCircle2,  label: 'Completado',               desc: '¡Avance registrado exitosamente!' },
+const pipelineStepsKeys = [
+  { icon: Upload,        labelKey: 'upload.pipeline_step_upload',      descKey: 'upload.pipeline_step_upload_desc' },
+  { icon: FileText,      labelKey: 'upload.pipeline_step_extract',     descKey: 'upload.pipeline_step_extract_desc' },
+  { icon: BookOpen,      labelKey: 'upload.pipeline_step_compare',     descKey: 'upload.pipeline_step_compare_desc' },
+  { icon: Sparkles,      labelKey: 'upload.pipeline_step_ai',          descKey: 'upload.pipeline_step_ai_desc' },
+  { icon: CheckCircle2,  labelKey: 'upload.pipeline_step_done',        descKey: 'upload.pipeline_step_done_desc' },
 ]
 
 function statusToPipelineStep(status: AdvanceStatus | undefined): number {
@@ -39,13 +40,14 @@ function statusToPipelineStep(status: AdvanceStatus | undefined): number {
 }
 
 function PipelineVisual({ step }: { step: number }) {
+  const { t } = useTranslation()
   return (
     <div className="rounded-xl border bg-muted/30 p-6 space-y-4">
       <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest">
-        Pipeline de procesamiento
+        {t('upload.pipeline_title')}
       </h3>
       <div className="space-y-3">
-        {pipelineSteps.map((s, i) => {
+        {pipelineStepsKeys.map((s, i) => {
           const isDone    = i < step
           const isActive  = i === step
           const isPending = i > step
@@ -63,21 +65,21 @@ function PipelineVisual({ step }: { step: number }) {
                 }
               </div>
               <div className="min-w-0">
-                <p className={`text-sm font-medium leading-tight
-                  ${isDone ? 'text-emerald-600 dark:text-emerald-400'
-                  : isActive ? 'text-violet-600 dark:text-violet-400'
-                  : 'text-muted-foreground'}`}>
-                  {s.label}
-                </p>
-                {isActive && (
-                  <p className="text-xs text-muted-foreground mt-0.5">{s.desc}</p>
-                )}
+                  <p className={`text-sm font-medium leading-tight
+                    ${isDone ? 'text-emerald-600 dark:text-emerald-400'
+                    : isActive ? 'text-violet-600 dark:text-violet-400'
+                    : 'text-muted-foreground'}`}>
+                    {t(s.labelKey)}
+                  </p>
+                  {isActive && (
+                    <p className="text-xs text-muted-foreground mt-0.5">{t(s.descKey)}</p>
+                  )}
               </div>
             </div>
           )
         })}
       </div>
-      <Progress value={step === -1 ? 0 : Math.round((step / (pipelineSteps.length - 1)) * 100)} className="h-1.5" />
+      <Progress value={step === -1 ? 0 : Math.round((step / (pipelineStepsKeys.length - 1)) * 100)} className="h-1.5" />
     </div>
   )
 }
@@ -93,6 +95,7 @@ function FileDropzone({
   const ref = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
   const [checking, setChecking] = useState(false)
+  const { t } = useTranslation()
 
   const acceptFile = async (f: File | null) => {
     if (!f) { onFile(null); onValidationError(null); return }
@@ -128,7 +131,7 @@ function FileDropzone({
         onChange={e => void acceptFile(e.target.files?.[0] ?? null)} />
       {checking && (
         <p className="text-xs text-violet-600 flex items-center gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" /> Validando archivo...
+          <Loader2 className="h-3 w-3 animate-spin" /> {t('upload.validating_file')}
         </p>
       )}
       {file ? (
@@ -143,15 +146,15 @@ function FileDropzone({
           <Button type="button" variant="ghost" size="sm"
             className="text-xs text-red-500 hover:text-red-600"
             onClick={e => { e.stopPropagation(); onFile(null) }}>
-            Quitar archivo
+            {t('upload.remove_file')}
           </Button>
         </>
       ) : (
         <>
           <Upload className="h-10 w-10 text-muted-foreground/50" />
           <div className="text-center">
-            <p className="font-medium text-sm">Arrastra aquí o haz clic para seleccionar</p>
-            <p className="text-xs text-muted-foreground mt-0.5">PDF o DOCX • Máx. 50 MB</p>
+            <p className="font-medium text-sm">{t('upload.dropzone_text')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('upload.dropzone_hint')}</p>
           </div>
         </>
       )}
@@ -160,6 +163,7 @@ function FileDropzone({
 }
 
 function DocumentPreview({ file }: { file: File | null }) {
+  const { t } = useTranslation()
   const previewUrl = useMemo(() => {
     if (!file || file.type !== 'application/pdf') return null
     return URL.createObjectURL(file)
@@ -171,13 +175,13 @@ function DocumentPreview({ file }: { file: File | null }) {
   if (file.type === 'application/pdf' && previewUrl) {
     return (
       <div className="rounded-xl border overflow-hidden h-48 mt-2">
-        <iframe src={previewUrl} className="w-full h-full border-0" title="Vista previa PDF" />
+        <iframe src={previewUrl} className="w-full h-full border-0" title={t('upload.preview_pdf')} />
       </div>
     )
   }
   return (
     <p className="text-xs text-muted-foreground mt-2">
-      Vista previa disponible para PDF. DOCX se procesará al enviar.
+      {t('upload.preview_docx')}
     </p>
   )
 }
@@ -185,6 +189,7 @@ function DocumentPreview({ file }: { file: File | null }) {
 // ── Upload Page ────────────────────────────────────────────────────
 export default function UploadAdvancePage() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { data: templates } = useTemplates()
   const { mutateAsync, isPending } = useUploadAdvance()
 
@@ -206,15 +211,15 @@ export default function UploadAdvancePage() {
       return () => clearTimeout(t)
     }
     if (uploadedAdvance?.status === 'error_ia') {
-      setError(uploadedAdvance.last_pipeline_error ?? 'Error en el análisis IA. Puedes reintentar desde la lista de avances.')
+      setError(uploadedAdvance.last_pipeline_error ?? t('upload.pipeline_error_retry'))
     }
   }, [uploadedAdvance?.status, uploadedAdvance?.metadata, done, navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!file) { setError('Selecciona un archivo PDF o DOCX.'); return }
-    if (!chapterType) { setError('Selecciona el tipo de capítulo.'); return }
+    if (!file) { setError(t('upload.error_no_file')); return }
+    if (!chapterType) { setError(t('upload.error_no_chapter')); return }
 
     try {
       const advance = await mutateAsync({
@@ -225,7 +230,7 @@ export default function UploadAdvancePage() {
       })
       setUploadedId(advance.id)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al subir el avance.')
+      setError(err instanceof Error ? err.message : t('upload.error_upload'))
     }
   }
 
@@ -233,16 +238,16 @@ export default function UploadAdvancePage() {
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <Button variant="ghost" size="sm" asChild className="mb-4 -ml-2 text-muted-foreground">
-          <Link to="/advances"><ArrowLeft className="h-4 w-4 mr-1" />Volver a Avances</Link>
+        <Button variant="ghost" size="sm" className="mb-4 -ml-2 text-muted-foreground" render={<Link to="/advances" />}>
+          <ArrowLeft className="h-4 w-4 mr-1" />{t('advances.back_to_advances')}
         </Button>
         <div className="flex items-center gap-2 mb-1">
           <Upload className="h-5 w-5 text-violet-500" />
-          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Módulo 04</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('app.module_04')}</span>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Subir Nuevo Avance</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('upload.title')}</h1>
         <p className="text-muted-foreground mt-1">
-          Sube tu capítulo en PDF o DOCX. La IA lo analizará automáticamente.
+          {t('upload.description')}
         </p>
       </div>
 
@@ -256,30 +261,30 @@ export default function UploadAdvancePage() {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="adv-title">Título del Avance</Label>
-            <Input id="adv-title" placeholder="Ej: Capítulo I — Planteamiento del problema"
+            <Label htmlFor="adv-title">{t('upload.title_label')}</Label>
+            <Input id="adv-title" placeholder={t('upload.title_placeholder')}
               value={title} onChange={e => setTitle(e.target.value)} required />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label>Tipo de Capítulo</Label>
-              <Select value={chapterType} onValueChange={setChapterType} required>
-                <SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+              <Label>{t('upload.chapter_label')}</Label>
+              <Select value={chapterType} onValueChange={(v) => v && setChapterType(v)} required>
+                <SelectTrigger><SelectValue placeholder={t('upload.chapter_placeholder')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cap1">Capítulo I</SelectItem>
-                  <SelectItem value="cap2">Capítulo II</SelectItem>
-                  <SelectItem value="cap3">Capítulo III</SelectItem>
-                  <SelectItem value="completo">Tesis Completa</SelectItem>
+                  <SelectItem value="cap1">{t('advances.cap1')}</SelectItem>
+                  <SelectItem value="cap2">{t('advances.cap2')}</SelectItem>
+                  <SelectItem value="cap3">{t('advances.cap3')}</SelectItem>
+                  <SelectItem value="completo">{t('advances.completo')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Plantilla (opcional)</Label>
-              <Select value={templateId} onValueChange={setTemplateId}>
-                <SelectTrigger><SelectValue placeholder="Sin plantilla" /></SelectTrigger>
+              <Label>{t('upload.template_label')}</Label>
+              <Select value={templateId} onValueChange={(v) => v && setTemplateId(v)}>
+                <SelectTrigger><SelectValue placeholder={t('upload.template_placeholder')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Sin plantilla</SelectItem>
+                  <SelectItem value="none">{t('upload.template_none')}</SelectItem>
                   {templates?.map(t => (
                     <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                   ))}
@@ -289,7 +294,7 @@ export default function UploadAdvancePage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label>Documento</Label>
+            <Label>{t('upload.document_label')}</Label>
             <FileDropzone file={file} onFile={setFile} onValidationError={setError} />
             <DocumentPreview file={file} />
           </div>
@@ -300,13 +305,13 @@ export default function UploadAdvancePage() {
             className="w-full bg-violet-600 hover:bg-violet-700 text-white py-6 text-base"
           >
             {done || uploadedAdvance?.status === 'en_revision' ? (
-              <><CheckCircle2 className="mr-2 h-5 w-5" />¡Análisis completado! Redirigiendo...</>
+              <><CheckCircle2 className="mr-2 h-5 w-5" />{t('upload.submit_completed')}</>
             ) : uploadedId ? (
-              <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Analizando con IA...</>
+              <><Loader2 className="mr-2 h-5 w-5 animate-spin" />{t('upload.submit_analyzing')}</>
             ) : isPending ? (
-              <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Procesando...</>
+              <><Loader2 className="mr-2 h-5 w-5 animate-spin" />{t('upload.submit_processing')}</>
             ) : (
-              <><Upload className="mr-2 h-5 w-5" />Enviar Avance</>
+              <><Upload className="mr-2 h-5 w-5" />{t('upload.submit_sending')}</>
             )}
           </Button>
         </form>
@@ -316,11 +321,10 @@ export default function UploadAdvancePage() {
           <PipelineVisual step={pipelineStep} />
           <div className="rounded-xl border bg-muted/30 p-4 space-y-2">
             <h4 className="text-sm font-semibold flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-500" />Tiempo estimado
+              <Clock className="h-4 w-4 text-amber-500" />{t('upload.estimated_time_title')}
             </h4>
-            <p className="text-xs text-muted-foreground">
-              El análisis completo de IA tarda entre <strong>30 y 90 segundos</strong> dependiendo del tamaño del documento.
-            </p>
+            <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: t('upload.estimated_time_desc') }} />
+
           </div>
         </div>
       </div>

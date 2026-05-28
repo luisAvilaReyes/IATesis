@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAdvances, useUpdateAdvanceStatus, type Advance } from '@/hooks/useAdvances'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
@@ -10,6 +11,7 @@ import { FileStack, Loader2, Sparkles, CheckCircle2 } from 'lucide-react'
 export default function BulkReviewPage() {
   const { data: advances, isLoading } = useAdvances()
   const { role } = useAuth()
+  const { t } = useTranslation()
   const updateStatus = useUpdateAdvanceStatus()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [batchId, setBatchId] = useState<string | null>(null)
@@ -53,7 +55,7 @@ export default function BulkReviewPage() {
   }
 
   if (role === 'estudiante') {
-    return <p className="text-muted-foreground p-4">Solo asesores y coordinadores pueden usar revisión por lotes.</p>
+    return <p className="text-muted-foreground p-4">{t('bulk_review.restricted')}</p>
   }
 
   return (
@@ -61,11 +63,11 @@ export default function BulkReviewPage() {
       <div>
         <div className="flex items-center gap-2 mb-1">
           <FileStack className="h-5 w-5 text-violet-500" />
-          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Módulo 07</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('app.module_07')}</span>
         </div>
-        <h1 className="text-3xl font-bold">Revisión por Lotes</h1>
+        <h1 className="text-3xl font-bold">{t('bulk_review.title')}</h1>
         <p className="text-muted-foreground mt-1">
-          Selecciona avances y ejecuta el pipeline de IA en cola. Batch ID: {batchId ?? '—'}
+          {t('bulk_review.description', { batchId: batchId ?? '—' })}
         </p>
       </div>
 
@@ -76,15 +78,15 @@ export default function BulkReviewPage() {
           onClick={runBatchAnalysis}
         >
           {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          Analizar seleccionados ({selected.size})
+          {t('bulk_review.analyze_button', { count: selected.size })}
         </Button>
         <Button variant="outline" disabled={selected.size === 0} onClick={markAllReviewed}>
           <CheckCircle2 className="h-4 w-4 mr-1" />
-          Marcar en revisión
+          {t('bulk_review.mark_review')}
         </Button>
         {running && (
           <Badge variant="secondary">
-            Progreso: {progress.done}/{progress.total}
+            {t('bulk_review.progress', { done: progress.done, total: progress.total })}
           </Badge>
         )}
       </div>
@@ -106,12 +108,12 @@ export default function BulkReviewPage() {
                 <p className="text-xs text-muted-foreground">{adv.profiles?.full_name} · {adv.status}</p>
               </div>
               <Button variant="ghost" size="sm" asChild>
-                <Link to={`/advances/${adv.id}/review`}>Revisar</Link>
+                <Link to={`/advances/${adv.id}/review`}>{t('bulk_review.review_link')}</Link>
               </Button>
             </li>
           ))}
           {reviewable.length === 0 && (
-            <li className="p-8 text-center text-muted-foreground text-sm">No hay avances pendientes de lote.</li>
+            <li className="p-8 text-center text-muted-foreground text-sm">{t('bulk_review.empty')}</li>
           )}
         </ul>
       )}

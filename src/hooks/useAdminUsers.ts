@@ -10,6 +10,7 @@ export type AdminProfile = {
   academic_program: string | null
   is_active: boolean
   created_at: string
+  orcid_id?: string | null
 }
 
 export type CreateUserPayload = {
@@ -35,7 +36,7 @@ export function useAdminUsers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, role, academic_program, is_active, created_at')
+        .select('id, full_name, role, academic_program, is_active, created_at, orcid_id')
         .order('created_at', { ascending: false })
       if (error) throw error
       return (data ?? []) as AdminProfile[]

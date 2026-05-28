@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import {
   LayoutDashboard, FolderUp, FileSearch, BarChart3,
   Shield, Users, FileStack, GraduationCap,
-  LogOut, ChevronDown, BookOpen
+  LogOut, ChevronDown, BookOpen, User
 } from "lucide-react"
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup,
@@ -16,41 +17,35 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useAuth } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 
-type NavItem = { title: string; url: string; icon: React.ElementType }
+type NavItem = { titleKey: string; url: string; icon: React.ElementType }
 
 const studentNav: NavItem[] = [
-  { title: "Dashboard",   url: "/dashboard", icon: LayoutDashboard },
-  { title: "Mis Avances", url: "/advances",  icon: FolderUp },
+  { titleKey: "nav.dashboard",   url: "/dashboard", icon: LayoutDashboard },
+  { titleKey: "nav.my_advances", url: "/advances",  icon: FolderUp },
 ]
 
 const advisorNav: NavItem[] = [
-  { title: "Dashboard",          url: "/dashboard",  icon: LayoutDashboard },
-  { title: "Avances",            url: "/advances",   icon: FolderUp },
-  { title: "Revisión Individual",url: "/advances",   icon: FileSearch },
-  { title: "Revisión por Lotes", url: "/bulk-review",icon: FileStack },
-  { title: "Estadísticas",       url: "/stats",      icon: BarChart3 },
+  { titleKey: "nav.dashboard",           url: "/dashboard",  icon: LayoutDashboard },
+  { titleKey: "nav.advances",            url: "/advances",   icon: FolderUp },
+  { titleKey: "nav.individual_review",   url: "/advances",   icon: FileSearch },
+  { titleKey: "nav.bulk_review",         url: "/bulk-review",icon: FileStack },
+  { titleKey: "nav.stats",              url: "/stats",      icon: BarChart3 },
 ]
 
 const coordinatorNav: NavItem[] = [
-  { title: "Dashboard",          url: "/dashboard",       icon: LayoutDashboard },
-  { title: "Avances",            url: "/advances",        icon: FolderUp },
-  { title: "Plantillas",         url: "/templates",       icon: BookOpen },
-  { title: "Revisión por Lotes", url: "/bulk-review",     icon: FileStack },
-  { title: "Reportes",           url: "/reports",         icon: BarChart3 },
-  { title: "Plagio",             url: "/plagiarism",      icon: Shield },
-  { title: "Estadísticas",       url: "/stats",           icon: BarChart3 },
-  { title: "Usuarios",           url: "/admin",           icon: Users },
+  { titleKey: "nav.dashboard",          url: "/dashboard",       icon: LayoutDashboard },
+  { titleKey: "nav.advances",           url: "/advances",        icon: FolderUp },
+  { titleKey: "nav.templates",          url: "/templates",       icon: BookOpen },
+  { titleKey: "nav.bulk_review",        url: "/bulk-review",     icon: FileStack },
+  { titleKey: "nav.reports",            url: "/reports",         icon: BarChart3 },
+  { titleKey: "nav.plagiarism",         url: "/plagiarism",      icon: Shield },
+  { titleKey: "nav.stats",             url: "/stats",           icon: BarChart3 },
+  { titleKey: "nav.users",             url: "/admin",           icon: Users },
 ]
-
-const roleLabels: Record<string, string> = {
-  estudiante:   "Estudiante",
-  asesor:       "Asesor",
-  coordinador:  "Coordinador",
-  admin:        "Administrador",
-}
 
 export function AppSidebar() {
   const { user, role, signOut } = useAuth()
+  const { t } = useTranslation()
   const navigate = useNavigate()
 
   const navItems =
@@ -80,7 +75,7 @@ export function AppSidebar() {
                 <div className="flex flex-col leading-tight">
                   <span className="font-semibold text-sm">Revision IA</span>
                   <span className="text-xs text-muted-foreground">
-                    {roleLabels[role ?? "estudiante"]}
+                    {t(`roles.${role ?? "estudiante"}`)}
                   </span>
                 </div>
               </NavLink>
@@ -92,18 +87,18 @@ export function AppSidebar() {
       {/* ── Nav Items ── */}
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Navegación</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('nav.navigation')}</SidebarGroupLabel>
           <SidebarMenu>
             {navItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
+              <SidebarMenuItem key={item.titleKey}>
                 <NavLink to={item.url} end>
                   {({ isActive }) => (
                     <SidebarMenuButton
-                      tooltip={item.title}
+                      tooltip={t(item.titleKey)}
                       className={cn(isActive && "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300 font-medium")}
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
-                      <span>{item.title}</span>
+                      <span>{t(item.titleKey)}</span>
                     </SidebarMenuButton>
                   )}
                 </NavLink>
@@ -130,18 +125,22 @@ export function AppSidebar() {
                   </Avatar>
                   <div className="flex flex-col leading-tight overflow-hidden min-w-0">
                     <span className="text-sm font-medium truncate">{user?.email}</span>
-                    <span className="text-xs text-muted-foreground">{roleLabels[role ?? "estudiante"]}</span>
+                    <span className="text-xs text-muted-foreground">{t(`roles.${role ?? "estudiante"}`)}</span>
                   </div>
                   <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" className="w-[--radix-popper-anchor-width]">
+                <DropdownMenuItem className="cursor-pointer" onClick={() => navigate('/profile')}>
+                  <User className="mr-2 h-4 w-4" />
+                  {t('nav.my_profile')}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-red-500 focus:text-red-500 cursor-pointer"
                   onClick={handleSignOut}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
-                  Cerrar sesión
+                  {t('nav.sign_out')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

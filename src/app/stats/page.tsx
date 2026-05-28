@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, RadarChart, PolarGrid, PolarAngleAxis, Radar, PolarRadiusAxis,
@@ -9,6 +10,7 @@ import { supabase } from '@/lib/supabase'
 import { BarChart3, Loader2 } from 'lucide-react'
 
 export default function StatsPage() {
+  const { t } = useTranslation()
   const { data: stats, isLoading } = useDashboard()
 
   const { data: gradeTimeline } = useQuery({
@@ -28,10 +30,10 @@ export default function StatsPage() {
   })
 
   const radarData = stats ? [
-    { dim: 'Pendiente', val: stats.pendiente },
-    { dim: 'En revisión', val: stats.en_revision },
-    { dim: 'Aprobado', val: stats.aprobado },
-    { dim: 'Observado', val: stats.observado },
+    { dimKey: 'advances.status_pendiente', val: stats.pendiente },
+    { dimKey: 'advances.status_en_revision', val: stats.en_revision },
+    { dimKey: 'advances.status_aprobado', val: stats.aprobado },
+    { dimKey: 'advances.status_observado', val: stats.observado },
   ] : []
 
   if (isLoading) {
@@ -46,13 +48,13 @@ export default function StatsPage() {
     <div className="max-w-7xl mx-auto space-y-8">
       <div>
         <BarChart3 className="h-5 w-5 text-violet-500 inline mr-2" />
-        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Módulo 11</span>
-        <h1 className="text-3xl font-bold mt-2">Estadísticas</h1>
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t('app.module_11')}</span>
+        <h1 className="text-3xl font-bold mt-2">{t('stats.title')}</h1>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
-          <CardHeader><CardTitle className="text-base">Evolución nota IA</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t('stats.chart_evolution')}</CardTitle></CardHeader>
           <CardContent className="h-64">
             {gradeTimeline?.length ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -65,18 +67,18 @@ export default function StatsPage() {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-16">Sin evaluaciones aún</p>
+              <p className="text-sm text-muted-foreground text-center py-16">{t('stats.no_evaluations')}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Distribución por estado</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t('stats.chart_distribution')}</CardTitle></CardHeader>
           <CardContent className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData}>
                 <PolarGrid />
-                <PolarAngleAxis dataKey="dim" tick={{ fontSize: 11 }} />
+                <PolarAngleAxis dataKey="dimKey" tick={{ fontSize: 11 }} tickFormatter={v => t(v)} />
                 <PolarRadiusAxis />
                 <Radar dataKey="val" stroke="#7c3aed" fill="#7c3aed" fillOpacity={0.4} />
               </RadarChart>
@@ -85,7 +87,7 @@ export default function StatsPage() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">Avances por mes</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{t('stats.chart_monthly')}</CardTitle></CardHeader>
           <CardContent className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats?.byMonth ?? []}>
